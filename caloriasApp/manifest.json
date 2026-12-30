@@ -1,0 +1,1 @@
+{"name": "Mi contador de calorías", "short_name": "Calorías", "start_url": "./", "display": "standalone", "background_color": "#1d7a46", "theme_color": "#1d7a46", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
