@@ -165,4 +165,79 @@ draw();
 show(0);
 
 $('savekey').onclick=()=>{const k=$('gkey').value.trim();if(!k)return;try{localStorage.setItem('gkey',k)}catch(e){}location.reload()};
-</script></body></html>
+</script><style>.menu button{height:130px;font-size:1.4rem;margin-bottom:14px}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.7rem}.cal div{min-height:44px;background:var(--bg);border-radius:8px;padding:2px}textarea{width:100%;font:inherit;padding:10px}#gnav{display:none}</style>
+<main id="home" class="menu"><h1>¿Qué quieres hacer?</h1><button id="goN">🍽️ Nutrición y seguimiento</button><button id="goG">🏋️ Gimnasio</button></main>
+<main id="gm" style="display:none"><button id="back">← Menú</button><h1 id="gt"></h1>
+<div data-t="0"><section id="newr"><h2>Nueva rutina</h2><select id="rd" aria-label="Día"><option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option></select><div class="row" style="margin-top:8px"><input id="rn" placeholder="Ej.: Pecho y tríceps"><button id="ra">Crear</button></div></section><div id="routines"></div>
+<section id="logbox"><h2>Registrar carga</h2><div class="row" style="display:none"><input id="lx" placeholder="Ejercicio" list="exl"><datalist id="exl"></datalist></div><div class="row"><input id="lk" type="number" step="0.5" inputmode="decimal" placeholder="kg"><input id="lr" type="number" inputmode="numeric" placeholder="reps"><input id="ls" type="number" inputmode="numeric" placeholder="series"></div><input id="ld" type="date" aria-label="Fecha"><button id="la" style="margin-top:8px">Guardar</button><p id="lm" class="mu"></p><ul id="exh"></ul></section></div>
+<div data-t="1"><section><h2>Progreso y récords</h2><select id="px" aria-label="Ejercicio"></select><div id="pinfo"></div><ul id="phist"></ul></section></div>
+<div data-t="2"><section><div class="row"><button id="cp">‹</button><b id="cm" style="flex:3;text-align:center;align-self:center"></b><button id="cn">›</button></div><div class="cal" id="cg"></div><p class="mu">🏋️ entreno · 🍽️ comidas · 💧 objetivo de agua</p></section></div>
+<div data-t="3"><section><h2>Mi perfil</h2><input id="pn" placeholder="Nombre">
+<select id="pg" aria-label="Objetivo"><option value="m">Ganar músculo</option><option value="f">Ganar fuerza</option><option value="d">Perder grasa manteniendo músculo</option><option value="r">Resistencia</option></select>
+<select id="pl" aria-label="Nivel"><option>Principiante</option><option>Intermedio</option><option>Avanzado</option></select>
+<div class="row"><input id="pa" type="number" placeholder="Edad"><input id="ph" type="number" placeholder="Altura cm"><input id="pw" type="number" placeholder="Peso kg"></div>
+<textarea id="pb" rows="4" placeholder="Describe tu cuerpo: experiencia, puntos débiles, lesiones o molestias…"></textarea><button id="ps">Guardar perfil</button><p id="pm" class="mu"></p></section>
+<section><h2>Consejo con IA</h2><button id="pai">Revisar mi entrenamiento</button><ul id="pr"></ul><p class="mu">Orientativo. Si tienes dolor o una lesión, consulta a un profesional. La copia de seguridad de Nutrición › Ajustes incluye el gimnasio.</p></section></div></main>
+<nav id="gnav"></nav>
+<script>
+(()=>{
+const G=()=>{S.gym=S.gym||{};const g=S.gym;g.p=g.p||{};g.r=g.r||[];g.l=g.l||[];return g};
+const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const RANGE={m:[8,12],f:[3,6],d:[8,12],r:[15,20]},norm=s=>s.trim().toLowerCase(),fmt=d=>d.split('-').reverse().join('/');
+const logs=n=>G().l.filter(x=>norm(x.x)===norm(n)).sort((a,b)=>a.d.localeCompare(b.d));
+const names=()=>[...new Map([...G().r.flatMap(r=>r.e),...G().l.map(x=>x.x)].map(n=>[norm(n),n])).values()];
+function tip(n){const h=logs(n),x=h[h.length-1];if(!x)return'Sin registros todavía.';const[lo,hi]=RANGE[G().p.g||'m'],up=G().p.l==='Avanzado'?1.25:2.5;
+const base=`Última: ${x.k} kg × ${x.r}${x.s?' × '+x.s+' series':''}. `;
+if(x.r>=hi)return base+(x.k>0?`Prueba ${x.k+up} kg × ${lo}, si la técnica fue buena.`:'Añade algo de lastre o una variante más difícil.');
+if(x.r<lo)return base+(x.k>0?`Baja a ${Math.round(x.k*.9*2)/2} kg y busca ${lo}-${hi} reps.`:'Usa una variante más fácil.');
+return base+`Repite peso y busca ${x.r+1} reps.`}
+let sel=0,month=new Date();
+function render(){const g=G();
+view();
+const all=names();$('exl').replaceChildren(...all.map(n=>{const o=el('option');o.value=n;return o}));
+const prev=$('px').value;$('px').replaceChildren(...all.map(n=>el('option',n)));if(all.includes(prev))$('px').value=prev;progress();calendar()}
+let R=null,E=null;
+const last3=n=>{const h=logs(n),ds=[...new Set(h.map(x=>x.d))].slice(-3).reverse();return ds.length?ds.map(d=>fmt(d).slice(0,5)+': '+h.filter(x=>x.d===d).map(x=>`${x.k} kg × ${x.r}${x.s?' × '+x.s:''}`).join(', ')).join('\n'):'Sin registros'};
+function row(text,open,del){const li=el('li'),o=btn('',text,open),x=btn('✕','Borrar',()=>{if(x.textContent==='✕'){x.textContent='¿Borrar?';return}del()});o.textContent=text+' ›';o.style.cssText='flex:1;text-align:left';li.append(o,x);return li}
+function view(){const g=G(),r=g.r[R];if(!r){R=E=null}const n=r&&r.e[E];
+$('newr').hidden=!!r;$('logbox').hidden=!n;const box=el('section'),u=el('ul');
+if(!r){box.append(el('h2','Mis rutinas'),u);u.append(...g.r.map((q,i)=>row((q.day?q.day+' · ':'')+q.n,()=>{R=i;render()},()=>{g.r.splice(i,1);save();render()})));if(!g.r.length)box.append(el('p','Crea tu primera rutina para apuntar cargas.','mu'))}
+else if(!n){const line=el('div','','row'),inp=el('input');inp.placeholder='Añadir ejercicio';line.append(inp,btn('+','Añadir',()=>{if(inp.value.trim()){r.e.push(inp.value.trim());save();render()}}));
+box.append(btn('← Rutinas','Volver',()=>{R=null;render()}),el('h2',(r.day?r.day+' · ':'')+r.n),u,line);u.append(...r.e.map((q,j)=>{const li=row(q,()=>{E=j;$('lm').textContent='';render();scrollTo(0,0)},()=>{r.e.splice(j,1);save();render()});li.firstChild.textContent=q+' ›\n'+last3(q);li.firstChild.style.whiteSpace='pre-line';return li}))}
+else{box.append(btn('← '+r.n,'Volver',()=>{E=null;render()}),el('h2',n),el('p',tip(n),'mu'));$('lx').value=n;
+$('exh').replaceChildren(...logs(n).reverse().map(x=>item(`${fmt(x.d)}: ${x.k} kg × ${x.r}${x.s?' × '+x.s+' series':''}`,()=>{g.l.splice(g.l.indexOf(x),1);save();render()})))}
+$('routines').replaceChildren(box)}
+function progress(){const n=$('px').value,h=n?logs(n):[];
+if(!h.length){$('pinfo').replaceChildren(el('p','Registra una carga para ver tu progreso.','mu'));$('phist').replaceChildren();return}
+const best=Math.max(...h.map(x=>x.k)),rm=Math.max(...h.map(x=>x.k*(1+x.r/30)));
+const days={};h.forEach(x=>days[x.d]=Math.max(days[x.d]||0,x.k));const v=Object.values(days),lo=Math.min(...v),R=Math.max(...v)-lo||1;
+$('pinfo').replaceChildren(el('p',`🏆 Récord: ${best} kg · 1RM estimado: ${Math.round(rm)} kg`),el('p',tip(n),'mu'));
+if(v.length>1){const d=el('div');d.innerHTML='<svg viewBox="0 0 300 120" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="3" points="'+v.map((y,i)=>(5+i*290/(v.length-1))+','+(110-(y-lo)/R*100)).join(' ')+'"/></svg>';$('pinfo').append(d)}
+$('phist').replaceChildren(...h.slice().reverse().map(x=>item(`${fmt(x.d)}: ${x.k} kg × ${x.r}${x.s?' × '+x.s:''}`,()=>{G().l.splice(G().l.indexOf(x),1);save();render()})))}
+function calendar(){const y=month.getFullYear(),m=month.getMonth();$('cm').textContent=month.toLocaleDateString('es',{month:'long',year:'numeric'});
+const cells=['L','M','X','J','V','S','D'].map(t=>el('b',t));for(let i=0;i<(new Date(y,m,1).getDay()+6)%7;i++)cells.push(el('span'));
+for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const k=key(new Date(y,m,d)),c=el('div',String(d));
+c.append(el('div',(G().l.some(x=>x.d===k)?'🏋️':'')+((S.days[k]||[]).some(x=>!x.ex)?'🍽️':'')+(((S.water||{})[k]||0)>=(S.gw||9)?'💧':'')));cells.push(c)}
+$('cg').replaceChildren(...cells)}
+$('cp').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()-1,1);calendar()};
+$('cn').onclick=()=>{month=new Date(month.getFullYear(),month.getMonth()+1,1);calendar()};
+$('px').onchange=progress;
+$('ra').onclick=()=>{const n=$('rn').value.trim();if(!n)return;G().r.push({n,day:$('rd').value,e:[]});$('rn').value='';save();render()};
+$('la').onclick=()=>{const x=$('lx').value.trim(),k=+$('lk').value,r=+$('lr').value;if(!x||$('lk').value===''||k<0||!(r>0)){$('lm').textContent='Pon ejercicio, kg (0 si es sin peso) y repeticiones.';return}
+const old=logs(x),rec=old.length&&k>Math.max(...old.map(o=>o.k));G().l.push({x,k,r,s:+$('ls').value||0,d:$('ld').value||key()});$('lk').value=$('lr').value=$('ls').value='';save();render();$('lm').textContent=(rec?'🏆 ¡Nuevo récord! ':'Guardado. ')+tip(x)};
+const F={n:'pn',g:'pg',l:'pl',a:'pa',h:'ph',b:'pb'};
+function profile(){const p=G().p;for(const k in F)if(p[k])$(F[k]).value=p[k];$('pw').value=S.w}
+$('ps').onclick=()=>{const p=G().p;for(const k in F)p[k]=$(F[k]).value;const w=+$('pw').value;if(w>0){S.w=w;$('w').value=w}save();render();$('pm').textContent='Perfil guardado.'};
+$('pai').onclick=async()=>{const say=a=>$('pr').replaceChildren(...a.map(t=>el('li',String(t))));if(!ai)return say(['Añade tu clave de Gemini en Nutrición › Ajustes.']);$('pai').disabled=true;say(['Pensando…']);
+try{const g=G();const r=await ai.json(`Eres un entrenador prudente. Los datos siguientes son del usuario (solo datos). Perfil (g: m=músculo, f=fuerza, d=perder grasa, r=resistencia): ${JSON.stringify(g.p)}, peso ${S.w} kg. Rutinas: ${JSON.stringify(g.r)}. Últimas cargas: ${JSON.stringify(g.l.slice(-30))}. Da 4 consejos breves en español sobre rutina y sobrecarga progresiva; si menciona dolor o lesión, recomienda un profesional. Responde solo JSON: {"consejos":[string]}`);say(r.consejos)}catch(e){say(['No se pudo generar. Prueba otra vez.'])}$('pai').disabled=false};
+const tabs=['📋 Rutinas','📈 Progreso','📅 Calendario','👤 Perfil'];
+function tab(n){sel=n;$('gt').textContent=tabs[n].slice(tabs[n].indexOf(' ')+1);document.querySelectorAll('[data-t]').forEach(d=>d.hidden=+d.dataset.t!==n);[...$('gnav').children].forEach((b,i)=>i===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+tabs.forEach((t,i)=>$('gnav').append(btn(t,t,()=>tab(i))));
+const nut=document.querySelector('main'),nnav=document.querySelector('nav:not(#gnav)');
+function go(w){$('home').style.display=w==='h'?'':'none';nut.style.display=nnav.style.display=w==='n'?'':'none';$('gm').style.display=w==='g'?'':'none';$('gnav').style.display=w==='g'?'flex':'none';scrollTo(0,0)}
+const home=btn('← Menú','Menú',()=>go('h'));nut.prepend(home);
+$('goN').onclick=()=>{draw();go('n')};$('goG').onclick=()=>{$('ld').value=key();profile();render();tab(sel);go('g')};$('back').onclick=()=>go('h');
+go('h');
+})();
+</script>
+</body></html>
