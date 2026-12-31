@@ -46,8 +46,8 @@ section.hero{background:linear-gradient(160deg,#6d4aff,#3f27b5);color:#fff}.hero
 <button id="addF">Añadir comida</button></section>
 
 <section><h2>Ejercicio</h2>
-<div class="row"><select id="et"><option value="3.5">Andar</option><option value="5">Gimnasio</option><option value="6">Otro deporte</option></select><input id="em" type="number" inputmode="numeric" placeholder="minutos"></div>
-<div class="row" id="other"><input id="on" placeholder="¿Qué deporte?"><input id="ok" type="number" inputmode="numeric" placeholder="kcal (opcional)"></div>
+<div class="row"><select id="et"><option value="3.5">Andar</option><option value="6">Añadir deporte</option></select><input id="em" type="number" inputmode="numeric" placeholder="minutos"></div>
+<div class="row" id="other"><input id="on" placeholder="Deporte (vacío = pesas)"><input id="ok" type="number" inputmode="numeric" placeholder="kcal (opcional)"></div>
 <button id="addE">Añadir ejercicio</button></section>
 
 <section><h2 id="th">Hoy</h2><ul id="list"></ul></section>
@@ -92,8 +92,8 @@ $('prot').textContent=`Proteína ${Math.round(t.p)} de ${S.gp} g`;
 $('list').replaceChildren(...a.map((x,i)=>item(x.ex?`🏃 ${x.n}: −${x.k} kcal`:`🍽️ ${x.n}: ${x.k} kcal, ${x.p} g`,()=>{a.splice(i,1);save()})));
 $('week').replaceChildren(...[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()-i);const v=S.days[key(d)]||[],u=tot(v);return item(`${d.toLocaleDateString('es',{weekday:'short',day:'numeric'})}: `+(v.length?`${Math.round(u.k)} kcal, ${Math.round(u.p)} g prot.`:'sin datos'))}))}
 $('addF').onclick=()=>{const k=+$('fk').value,p=+$('fp').value||0;if(!(k>0))return;day().push({n:$('fn').value||'Comida',k,p,m:$('meal').value});$('fn').value=$('fk').value=$('fp').value='';save()};
-$('addE').onclick=()=>{const m=+$('em').value;if(!(m>0))return;const o=$('et').selectedOptions[0],walk=o.index===0,other=o.index===2,own=other?+$('ok').value:0;day().push({ex:1,n:`${other?$('on').value.trim()||o.text:o.text}, ${m} ${walk?'pasos':'min'}`,k:Math.round(own>0?own:walk?m*S.w*0.0005:o.value*S.w*m/60),p:0});$('em').value=$('on').value=$('ok').value='';save()};
-$('et').onchange=()=>{$('other').style.display=$('et').selectedIndex===2?'flex':'none';$('em').placeholder=$('et').selectedIndex===0?'pasos':'minutos';$('em').value=''};$('et').onchange();
+$('addE').onclick=()=>{const m=+$('em').value;if(!(m>0))return;const o=$('et').selectedOptions[0],walk=o.index===0,other=o.index===1,gym=other&&/^$|pesas|gimnasio|gym/i.test($('on').value.trim()),own=other?+$('ok').value:0;day().push({ex:1,n:`${other?$('on').value.trim()||'Pesas':o.text}, ${m} ${walk?'pasos':'min'}`,k:Math.round(own>0?own:walk?m*S.w*0.0005:(gym?5:o.value)*S.w*m/60),p:0});$('em').value=$('on').value=$('ok').value='';save()};
+$('et').onchange=()=>{$('other').style.display=$('et').selectedIndex===1?'flex':'none';$('em').placeholder=$('et').selectedIndex===0?'pasos':'minutos';$('em').value=''};$('et').onchange();
 $('date').onchange=()=>{const v=$('date').value;sel=v&&v<key()?v:null;draw()};
 S.gw=S.gw||9;
 for(const i of['gk','gp','w','gw']){$(i).value=S[i];$(i).onchange=()=>{const v=+$(i).value;if(v>0){S[i]=v;save()}}}
@@ -186,8 +186,8 @@ const el=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e
 const RANGE={m:[8,12],f:[3,6],d:[8,12],r:[15,20]},norm=s=>s.trim().toLowerCase(),fmt=d=>d.split('-').reverse().join('/');
 const logs=n=>G().l.filter(x=>norm(x.x)===norm(n)).sort((a,b)=>a.d.localeCompare(b.d));
 const names=()=>[...new Map([...G().r.flatMap(r=>r.e),...G().l.map(x=>x.x)].map(n=>[norm(n),n])).values()];
-function tip(n){const h=logs(n),x=h[h.length-1];if(!x)return'Sin registros todavía.';const[lo,hi]=RANGE[G().p.g||'m'],up=G().p.l==='Avanzado'?1.25:2.5;
-const base=`Última: ${x.k} kg × ${x.r}${x.s?' × '+x.s+' series':''}. `;
+function tip(n){const all=logs(n),h=all.filter(q=>q.d<key());if(!h.length)return all.length?'La sugerencia saldrá el próximo día.':'Sin registros todavía.';const d=h[h.length-1].d,x=h.filter(q=>q.d===d).sort((a,b)=>b.k-a.k||b.r-a.r)[0];const[lo,hi]=RANGE[G().p.g||'m'],up=G().p.l==='Avanzado'?1.25:2.5;
+const base=`Mejor serie del ${fmt(d).slice(0,5)}: ${x.k} kg × ${x.r}${x.s?' × '+x.s+' series':''}. `;
 if(x.r>=hi)return base+(x.k>0?`Prueba ${x.k+up} kg × ${lo}, si la técnica fue buena.`:'Añade algo de lastre o una variante más difícil.');
 if(x.r<lo)return base+(x.k>0?`Baja a ${Math.round(x.k*.9*2)/2} kg y busca ${lo}-${hi} reps.`:'Usa una variante más fácil.');
 return base+`Repite peso y busca ${x.r+1} reps.`}
